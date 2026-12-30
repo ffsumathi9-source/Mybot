@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Host panel</title>
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+body{margin:0;background:#0a0b1e;color:#eee;font-family:system-ui,sans-serif;padding:16px}
+h1{font-size:20px;margin:0 0 12px}.row{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+input,button{padding:10px 12px;border-radius:10px;border:1px solid #2c2f55;background:#12142a;color:#fff;font-size:14px}
+button{cursor:pointer;background:#5b5fe0;border:0}button.red{background:#c0394d}button.gray{background:#2c2f55}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin-bottom:14px}
+.c{background:#181a33;border:1px solid #2c2f55;border-radius:12px;padding:10px;text-align:center}.c b{display:block;font-size:18px}.c span{font-size:11px;color:#a3a7d6}
+table{width:100%;border-collapse:collapse;font-size:13px;display:block;overflow-x:auto}
+th,td{padding:8px;border-bottom:1px solid #2c2f55;text-align:left;white-space:nowrap}
+.on{color:#19e3b1}.off{color:#ff7a8a}.mid{color:#ffd37a}#msg{color:#ff7a8a;margin:8px 0}
+</style></head><body>
+<h1>🖥️ Host panel</h1>
+<div class="row"><input id="key" type="password" placeholder="ADMIN_KEY"><button id="go">Load</button></div>
+<div id="msg"></div><div class="cards" id="sys"></div>
+<table><thead><tr><th>Number</th><th>Status</th><th>Mode</th><th>Online for</th><th>Reconn.</th><th>Last msg</th><th>Msgs</th><th>Cmds</th><th>Err</th><th></th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const $=(i)=>document.getElementById(i);let timer;
+const H=()=>({'x-admin-key':$('key').value,'content-type':'application/json'});
+const td=(t,c)=>{const e=document.createElement('td');e.textContent=t;if(c)e.className=c;return e};
+async function api(path,body){const r=await fetch(path,{method:body?'POST':'GET',headers:H(),body:body?JSON.stringify(body):undefined});const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||r.status);return j}
+async function load(){
+  try{
+    $('msg').textContent='';
+    const s=await api('/api/admin/system');
+    $('sys').replaceChildren(...[['Online',s.online+'/'+s.total],['Slots',s.max],['Uptime',s.uptime],['Memory',s.memoryMB+(s.memoryLimitMB?' / '+s.memoryLimitMB:'')+' MB'],['Commands',s.commands],['Pressure',s.pressure?'HIGH':'ok'],['Last start',s.lastStart||'-'],['Crashes',s.crashes||0]].map(([k,v])=>{const d=document.createElement('div');d.className='c';const b=document.createElement('b');b.textContent=v;const sp=document.createElement('span');sp.textContent=k;d.append(b,sp);return d}));
+    const bots=await api('/api/admin/bots');
+    $('rows').replaceChildren(...bots.map(b=>{const tr=document.createElement('tr');
+      tr.append(td(b.number),td(b.status,b.status==='online'?'on':b.status==='connecting'?'mid':'off'),td(b.mode),td(b.connectedFor),td(b.reconnects),td(b.lastMessage),td(b.messages),td(b.commands),td(b.errors));
+      const a=document.createElement('td');
+      const r=document.createElement('button');r.textContent='Restart';r.className='gray';r.onclick=async()=>{try{await api('/api/admin/restart',{number:b.number});setTimeout(load,2500)}catch(e){$('msg').textContent=e.message}};
+      const x=document.createElement('button');x.textContent='Remove';x.className='red';x.style.marginLeft='6px';x.onclick=async()=>{if(!confirm('Remove '+b.number+' and delete its session?'))return;try{await api('/api/admin/remove',{number:b.number});load()}catch(e){$('msg').textContent=e.message}};
+      a.append(r,x);tr.append(a);return tr}));
+    clearInterval(timer);timer=setInterval(load,15000);
+  }catch(e){$('msg').textContent=e.message;clearInterval(timer)}
+}
+$('go').onclick=load;$('key').addEventListener('keydown',e=>{if(e.key==='Enter')load()});
+</script></body></html>
