@@ -1,0 +1,21 @@
+{
+  "name": "dineth-md-mini-bot",
+  "version": "9.0.0",
+  "description": "DINETH_MD_Mini_Bot v9 - multi-user WhatsApp bot host with a pair-code site",
+  "main": "start.js",
+  "scripts": {
+    "start": "node start.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "@whiskeysockets/baileys": "^6.7.9",
+    "express": "^4.19.2",
+    "pino": "^9.0.0",
+    "qrcode": "^1.5.4",
+    "sharp": "^0.33.5",
+    "wa-sticker-formatter": "^4.4.4"
+  }
+}
